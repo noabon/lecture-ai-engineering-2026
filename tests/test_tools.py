@@ -39,6 +39,19 @@ def test_lecture_summary():
     assert "まだありません" in tools.get_lecture_summary(99)
 
 
+def test_make_quiz_returns_requested_number_of_questions():
+    quiz = json.loads(tools.make_quiz("LoRA", 2))
+    assert quiz["topic"] == "LoRA"
+    assert len(quiz["questions"]) >= 1
+    assert len(quiz["questions"]) <= 2
+    assert quiz["questions"][0]["answer"]
+
+
+def test_make_quiz_rejects_count_outside_range():
+    assert "1以上5以下" in tools.make_quiz("LoRA", 0)
+    assert "1以上5以下" in tools.make_quiz("LoRA", 6)
+
+
 def test_default_question_of_lecture1_is_answerable_from_glossary():
     """第1回の既定の質問（app.ask）は、第3回のエージェントが用語集で正しく答えられること。"""
     from app.ask import DEFAULT_QUESTION
