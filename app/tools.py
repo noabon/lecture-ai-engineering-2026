@@ -83,6 +83,35 @@ def get_lecture_summary(lecture: int) -> str:
     return path.read_text(encoding="utf-8")
 
 
+def make_quiz(topic: str, count: int) -> str:
+    """指定したテーマに関する練習問題を作る。
+
+    count は1以上5以下にする。範囲外や用語が見つからない場合は、
+    次に何を指定すればよいか分かるメッセージを返す。
+    """
+    if count < 1 or count > 5:
+        return f"問題数は1以上5以下で指定してください。現在の指定: {count}"
+
+    search_result = search_glossary(topic)
+    try:
+        terms = json.loads(search_result)
+    except json.JSONDecodeError:
+        return search_result
+
+    if not terms:
+        return f"「{topic}」に関する練習問題を作れませんでした。別の用語で指定してください。"
+
+    quiz = [
+        {
+            "question": f"{term['term']}とは何ですか？",
+            "answer": term["definition"],
+            "lecture": term["lecture"],
+        }
+        for term in terms[:count]
+    ]
+    return json.dumps({"topic": topic, "questions": quiz}, ensure_ascii=False)
+
+
 def search_materials(query: str) -> str:
     """第1〜3回の本講義資料を検索し、関連ページの本文・タイトル・ページ番号を返す。
 
