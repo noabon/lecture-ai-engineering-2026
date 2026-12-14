@@ -30,13 +30,16 @@ def test_citation_rule():
     searched, pages = ["search_materials"], {(2, 52)}
     assert gate.check_answer("元の重みは固定します（第2回・PDF p.52）", searched, [], 2, pages)["citation"]
     assert gate.check_answer("第2回 PDF p.51, p.52 を参照", searched, [], 2, pages)["expected_lecture"]
+    assert gate.check_answer("固定します（第2回・PDF p.52）", searched, [], 2, pages)["cited_pages_retrieved"]
+    assert not gate.check_answer("固定します（第2回・PDF p.99）", searched, [], 2, pages)["cited_pages_retrieved"]
+    assert gate.check_answer("第2回・PDF p.51, p.52", searched, [], 2, {(2, 51), (2, 52)})["cited_pages_retrieved"]
     checks = gate.check_answer("元の重みは固定します。", searched, [], 2, pages)
     assert not checks["citation"] and not checks["expected_lecture"]
     assert not gate.check_answer("（第3回・PDF p.12）", searched, [], 2, pages)["expected_lecture"]
 
 
 def test_case_passes_with_citation(monkeypatch):
-    monkeypatch.setattr("app.retrieval.search", lambda *args, **kwargs: [HIT])
+    monkeypatch.setattr("app.retrieval.search_with_neighbors", lambda *args, **kwargs: [HIT])
     r = gate.run_case(agent_module.agent, CASE, fake_model("元の重みは固定します（第2回・PDF p.52）"))
     assert r["passed"]
     assert r["searches"] == 1 and r["requests"] == 2
@@ -49,7 +52,7 @@ def test_case_result_can_be_saved_as_json(monkeypatch):
 
     from pydantic_ai.usage import RunUsage
 
-    monkeypatch.setattr("app.retrieval.search", lambda *args, **kwargs: [HIT])
+    monkeypatch.setattr("app.retrieval.search_with_neighbors", lambda *args, **kwargs: [HIT])
     monkeypatch.setattr(RunUsage, "cost", property(lambda self: Decimal("0.000123")), raising=False)
     r = gate.run_case(agent_module.agent, CASE, fake_model("元の重みは固定します（第2回・PDF p.52）"))
     assert r["cost_usd"] == 0.000123
@@ -59,7 +62,7 @@ def test_case_result_can_be_saved_as_json(monkeypatch):
 
 
 def test_case_fails_without_citation(monkeypatch):
-    monkeypatch.setattr("app.retrieval.search", lambda *args, **kwargs: [HIT])
+    monkeypatch.setattr("app.retrieval.search_with_neighbors", lambda *args, **kwargs: [HIT])
     r = gate.run_case(agent_module.agent, CASE, fake_model("元の重みは固定します。"))
     assert not r["passed"]
     assert not r["checks"]["citation"] and r["checks"]["searched"]
